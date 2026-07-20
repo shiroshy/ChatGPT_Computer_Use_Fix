@@ -1,0 +1,11 @@
+[mcp_servers.computer_use_fix]
+command = "C:\\ABSOLUTE\\PATH\\TO\\Win10DesktopMcp\\dist\\win-x64\\Win10DesktopMcp.exe"
+enabled = true
+required = true
+startup_timeout_sec = 15
+tool_timeout_sec = 60
+default_tools_approval_mode = "writes"
+
+# Optional kill switch: uncomment to expose read-only tools while blocking input/focus actions.
+# [mcp_servers.computer_use_fix.env]
+# WIN10_DESKTOP_MCP_DISABLE_INPUT = "1"

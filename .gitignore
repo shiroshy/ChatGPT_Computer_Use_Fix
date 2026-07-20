@@ -1,0 +1,13 @@
+bin/
+obj/
+dist/
+.vs/
+.idea/
+.vscode/
+.codex/
+work/
+outputs/
+TestResults/
+*.zip
+*.user
+*.suo
