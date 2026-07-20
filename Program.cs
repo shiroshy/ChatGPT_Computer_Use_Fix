@@ -1,6 +1,9 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using ModelContextProtocol.Server;
 using System.Text.Json;
 using Win10DesktopMcp;
 
@@ -14,7 +17,7 @@ DesktopNative.EnableBestDpiAwareness();
 
 if (args.Contains("--version", StringComparer.OrdinalIgnoreCase))
 {
-    Console.WriteLine("Win10DesktopMcp 1.0.0");
+    Console.WriteLine("Win10DesktopMcp 2.0.0");
     return 0;
 }
 
@@ -34,22 +37,54 @@ if (args.Contains("--self-test", StringComparer.OrdinalIgnoreCase))
     return shot.Png.Length > 1000 ? 0 : 1;
 }
 
-HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
-builder.Logging.ClearProviders();
-builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
+bool httpMode = args.Contains("--http", StringComparer.OrdinalIgnoreCase);
+string[] hostArgs = args.Where(arg => !arg.Equals("--http", StringComparison.OrdinalIgnoreCase)).ToArray();
 
-builder.Services
-    .AddMcpServer(options =>
+if (httpMode)
+{
+    WebApplicationBuilder builder = WebApplication.CreateBuilder(hostArgs);
+    builder.Logging.ClearProviders();
+    builder.Logging.AddConsole();
+    builder.WebHost.UseUrls("http://127.0.0.1:2091");
+
+    builder.Services
+        .AddMcpServer(options => ConfigureServer(options))
+        .WithHttpTransport(options => options.Stateless = true)
+        .WithTools<DesktopTools>();
+
+    WebApplication app = builder.Build();
+    app.MapGet("/", () => Results.Json(new
     {
-        options.ServerInfo = new()
-        {
-            Name = "Win10DesktopMcp",
-            Version = "1.0.0"
-        };
-        options.ServerInstructions = "Use desktop_info or desktop_screenshot before coordinate actions. Screenshot metadata maps returned image pixels to physical virtual-screen input coordinates; apply that mapping when an image is downscaled. Refresh the screenshot after interactions. Mutating tools control the user's live Windows desktop and can have real side effects. Capture uses Windows 10-compatible GDI BitBlt and never Windows.Graphics.Capture.";
-    })
+        name = "Win10DesktopMcp",
+        version = "2.0.0",
+        transport = "Streamable HTTP",
+        mcpEndpoint = "/mcp"
+    }));
+    app.MapGet("/healthz", () => Results.Json(new { status = "ok" }));
+    app.MapMcp("/mcp");
+
+    await app.RunAsync();
+    return 0;
+}
+
+HostApplicationBuilder stdioBuilder = Host.CreateApplicationBuilder(hostArgs);
+stdioBuilder.Logging.ClearProviders();
+stdioBuilder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
+
+stdioBuilder.Services
+    .AddMcpServer(options => ConfigureServer(options))
     .WithStdioServerTransport()
     .WithTools<DesktopTools>();
 
-await builder.Build().RunAsync();
+await stdioBuilder.Build().RunAsync();
 return 0;
+
+static void ConfigureServer(McpServerOptions options)
+{
+    options.ServerInfo = new()
+    {
+        Name = "Win10DesktopMcp",
+        Version = "2.0.0"
+    };
+    options.ServerInstructions = "Use desktop_info or desktop_screenshot before coordinate actions. Screenshot metadata maps returned image pixels to physical virtual-screen input coordinates; apply that mapping when an image is downscaled. Refresh the screenshot after interactions. Mutating tools control the user's live Windows desktop and can have real side effects. Capture uses Windows 10-compatible GDI BitBlt and never Windows.Graphics.Capture.";
+}

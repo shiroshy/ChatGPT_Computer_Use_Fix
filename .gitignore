@@ -11,3 +11,6 @@ TestResults/
 *.zip
 *.user
 *.suo
+token.txt
+*.token
+secrets/

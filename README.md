@@ -4,6 +4,43 @@
 [![Latest release](https://img.shields.io/github/v/release/shiroshy/ChatGPT_Computer_Use_Fix)](https://github.com/shiroshy/ChatGPT_Computer_Use_Fix/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+## Version 2: ChatGPT via OpenAI Secure MCP Tunnel
+
+Version 2 keeps the Windows desktop server private and connects it to ChatGPT through the official outbound-only [OpenAI Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels). No inbound firewall port or public MCP URL is required.
+
+Requirements:
+
+- Windows 10 x64 and the self-contained `Win10DesktopMcp.exe` build;
+- a tunnel created at [OpenAI Platform → Tunnels](https://platform.openai.com/settings/organization/tunnels);
+- a runtime API key with **Tunnels Read + Use**;
+- ChatGPT developer mode access.
+
+Save the runtime key in a local text file, then run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-ChatGPT.ps1 `
+  -TunnelId "tunnel_0123456789abcdef0123456789abcdef" `
+  -RuntimeKeyFile "$HOME\Desktop\token.txt"
+```
+
+The installer downloads the latest official `openai/tunnel-client`, verifies its SHA-256, copies the key into a user-only ACL-protected file, starts a managed tunnel runtime, and registers logon autostart. It never prints the key or places it in process arguments.
+
+In ChatGPT, open **Settings → Plugins → +**, choose **Tunnel**, select the tunnel, set authentication to **No authentication**, acknowledge the custom MCP warning, and connect the app.
+
+To run the same binary as a private Streamable HTTP MCP server instead of STDIO:
+
+```powershell
+.\Win10DesktopMcp.exe --http
+# Health: http://127.0.0.1:2091/healthz
+# MCP:    http://127.0.0.1:2091/mcp
+```
+
+Uninstall the local runtime and autostart without deleting the OpenAI tunnel or ChatGPT app:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Uninstall-ChatGPT.ps1
+```
+
 `Win10DesktopMcp` — локальный STDIO MCP-сервер, который возвращает Codex возможность видеть и управлять рабочим столом на Windows 10.
 
 Встроенный Computer Use может падать на Windows 10 22H2 build 19045 с ошибкой `0x80004002 E_NOINTERFACE`, когда реализация ожидает API `Windows.Graphics.Capture`, отсутствующий в этой версии Windows. Этот сервер не использует WinRT capture API:
